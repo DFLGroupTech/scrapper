@@ -1,0 +1,14 @@
+youtube:
+  max_results: 5
+  order: date
+  video_duration: medium  # any, long, medium, short
+  quota_limit: 50         # Daily search limit to stay within free tier
+
+llm:
+  model: gpt-4o-mini
+  temperature: 0.7
+  max_tokens: 500
+
+transcript:
+  languages: ['en', 'en-IN']
+  fallback_auto: true

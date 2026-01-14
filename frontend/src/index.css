@@ -1,0 +1,21 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-bgDark: #0f172a;
+  --color-textPrimary: #f8fafc;
+  --color-textSecondary: #94a3b8;
+  --color-accent: #38bdf8;
+  --font-outfit: Outfit, sans-serif;
+}
+
+body {
+  background-color: var(--color-bgDark);
+  color: var(--color-textPrimary);
+  font-family: var(--font-outfit);
+  background-image:
+    radial-gradient(at 0% 0%, hsla(253, 16%, 7%, 1) 0, transparent 50%),
+    radial-gradient(at 50% 0%, hsla(225, 39%, 30%, 1) 0, transparent 50%),
+    radial-gradient(at 100% 0%, hsla(339, 49%, 30%, 1) 0, transparent 50%);
+  min-height: 100vh;
+}

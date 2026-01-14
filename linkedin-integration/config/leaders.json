@@ -1,0 +1,27 @@
+[
+    {
+        "name": "Vishal Salvi",
+        "linkedin_url": "https://www.linkedin.com/in/vishal-salvi-095a563/?originalSubdomain=in",
+        "role": "CISO, Infosys"
+    },
+    {
+        "name": "Saket Modi",
+        "linkedin_url": "https://www.linkedin.com/in/saketmodi/?originalSubdomain=in",
+        "role": "CEO, Safe Security"
+    },
+    {
+        "name": "Trishneet Arora",
+        "linkedin_url": "https://www.linkedin.com/in/trishneetarora/?originalSubdomain=in",
+        "role": "CEO, TAC Security"
+    },
+    {
+        "name": "Rahul Tyagi",
+        "linkedin_url": "https://www.linkedin.com/in/rahultyagihacking/?originalSubdomain=in",
+        "role": "Co-founder, Safe Security"
+    },
+    {
+        "name": "Sunny Vaghela",
+        "linkedin_url": "https://www.linkedin.com/in/sunnyvaghela/?originalSubdomain=in",
+        "role": "Director, Tech Defence"
+    }
+]
