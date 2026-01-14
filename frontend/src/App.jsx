@@ -8,18 +8,34 @@ function App() {
   const [leaders, setLeaders] = useState([])
   const [insights, setInsights] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     const fetchData = async () => {
       try {
+        setError(null)
         const [leadersRes, insightsRes] = await Promise.all([
           axios.get(`${API_URL}/leaders`),
           axios.get(`${API_URL}/insights`)
         ])
-        setLeaders(leadersRes.data)
-        setInsights(insightsRes.data)
+
+        if (Array.isArray(leadersRes.data)) {
+          setLeaders(leadersRes.data)
+        } else {
+          console.warn("Leaders response was not an array:", leadersRes.data)
+          setLeaders([])
+        }
+
+        if (Array.isArray(insightsRes.data)) {
+          setInsights(insightsRes.data)
+        } else {
+          console.warn("Insights response was not an array:", insightsRes.data)
+          setInsights([])
+        }
+
       } catch (error) {
         console.error("Error fetching data:", error)
+        setError(error.response?.data?.detail || error.message || "Failed to connect to backend")
       } finally {
         setLoading(false)
       }
@@ -35,6 +51,7 @@ function App() {
     e.preventDefault()
     try {
       setLoading(true)
+      setError(null)
       // Convert comma separated keywords to array
       const payload = {
         ...newLeader,
@@ -47,20 +64,48 @@ function App() {
         axios.get(`${API_URL}/leaders`),
         axios.get(`${API_URL}/insights`)
       ])
-      setLeaders(leadersRes.data)
-      setInsights(insightsRes.data)
+
+      if (Array.isArray(leadersRes.data)) setLeaders(leadersRes.data)
+      if (Array.isArray(insightsRes.data)) setInsights(insightsRes.data)
+
       setShowAddModal(false)
       setNewLeader({ name: '', role: '', company: '', linkedin_url: '', keywords: '' })
       alert("Leader added! scraping started in background.")
     } catch (error) {
       console.error("Error adding leader:", error)
-      alert("Failed to add leader")
+      alert("Failed to add leader: " + (error.response?.data?.detail || error.message))
     } finally {
       setLoading(false)
     }
   }
 
-  if (loading && !leaders.length) return <div className="text-center mt-20 text-accent">Loading Intelligence...</div>
+  if (loading && !leaders.length && !error) return (
+    <div className="flex flex-col items-center justify-center min-h-screen">
+      <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-accent mb-4"></div>
+      <div className="text-xl text-accent">Loading Intelligence...</div>
+    </div>
+  )
+
+  if (error) return (
+    <div className="flex flex-col items-center justify-center min-h-screen text-center p-8">
+      <div className="bg-red-500/10 border border-red-500/20 p-8 rounded-2xl max-w-lg">
+        <h2 className="text-3xl font-bold mb-4 text-red-400">System Error</h2>
+        <p className="text-lg text-slate-300 mb-6">{error}</p>
+        <div className="bg-slate-900 p-4 rounded text-left text-sm font-mono text-slate-400 overflow-auto mb-6">
+          Possible fixes: <br />
+          1. Check backend configuration (.env) <br />
+          2. Ensure Supabase database is reachable <br />
+          3. Verify API keys are correct
+        </div>
+        <button
+          onClick={() => window.location.reload()}
+          className="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg font-semibold transition-colors"
+        >
+          Retry Connection
+        </button>
+      </div>
+    </div>
+  )
 
   return (
     <div className="container mx-auto p-8 max-w-6xl">

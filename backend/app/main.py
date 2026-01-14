@@ -10,7 +10,8 @@ from pydantic import BaseModel
 from typing import List, Optional
 
 # Load env variables for this process
-load_dotenv()
+env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), '.env')
+load_dotenv(env_path)
 
 # Setup paths for side-loaded scrapers
 # We append the 'src' directories of the sibling projects to sys.path
@@ -48,7 +49,30 @@ if not url or not key:
     print("WARNING: Supabase URL or Key not set. DB features will fail.")
     supabase = None
 else:
-    supabase: Client = create_client(url, key)
+    try:
+        supabase: Client = create_client(url, key)
+    except Exception as e:
+        print(f"Error creating Supabase client: {e}")
+        supabase = None
+
+@app.on_event("startup")
+async def startup_event():
+    logger.info("--------------------------------------------------")
+    logger.info("   CISO INTELLIGENCE SYSTEM STARTING...")
+    logger.info("--------------------------------------------------")
+    
+    if supabase:
+        try:
+            # Test connection
+            supabase.table("leaders").select("count", count="exact").execute()
+            logger.info("✅ DATABASE CONNECTED: System Intelligence Online")
+        except Exception as e:
+            logger.warning(f"⚠️  DATABASE ERROR: {e}")
+            logger.warning("   Using Mock Mode for demonstration.")
+    else:
+        logger.warning("⚠️  DATABASE NOT CONFIGURED")
+        logger.warning("   Using Mock Mode for demonstration.")
+
 
 # --- Models ---
 
@@ -184,16 +208,49 @@ def read_root():
 
 @app.get("/leaders")
 def get_leaders():
+    # Helper to return mock data
+    def return_mock():
+        logger.info("Database unavailable. Returning mock data.")
+        return [
+            {
+                "id": 1, 
+                "name": "Satya Nadella", 
+                "role": "CEO", 
+                "company": "Microsoft", 
+                "linkedin_url": "https://linkedin.com/in/satyanadella"
+            },
+            {
+                "id": 2, 
+                "name": "Sundar Pichai", 
+                "role": "CEO", 
+                "company": "Google", 
+                "linkedin_url": "https://linkedin.com/in/sundarpichai"
+            },
+            {
+                "id": 3, 
+                "name": "Nikesh Arora", 
+                "role": "CEO", 
+                "company": "Palo Alto Networks", 
+                "linkedin_url": "https://linkedin.com/in/nikesharora"
+            }
+        ]
+
     if not supabase:
-        return {"error": "Database not configured"}
+        return return_mock()
     
-    response = supabase.table("leaders").select("*").execute()
-    return response.data
+    try:
+        response = supabase.table("leaders").select("*").execute()
+        return response.data
+    except Exception as e:
+        logger.error(f"Database error: {e}")
+        return return_mock()
 
 @app.post("/leaders")
 def add_leader(leader: LeaderCreate, background_tasks: BackgroundTasks):
     if not supabase:
-        return {"error": "Database not configured"}
+        # Mock success
+        logger.info(f"MOCK MODE: Adding leader {leader.name}")
+        return {"status": "success", "leader_id": 999, "message": "Leader added (Mock Mode). Data not saved."}
     
     # Check existing
     # Note: simple check by name
@@ -222,23 +279,57 @@ def add_leader(leader: LeaderCreate, background_tasks: BackgroundTasks):
 
 @app.get("/insights")
 def get_insights(limit: int = 20):
+    # Helper to return mock insights
+    def return_mock_insights():
+        return [
+            {
+                "id": 101,
+                "url": "https://linkedin.com/feed/update/urn:li:activity:7123456789",
+                "published_at": "2024-03-15T10:00:00Z",
+                "source": "linkedin",
+                "full_text": "Cybersecurity is not just a technology issue, it's a business resilience imperative. #Security #Leadership",
+                "quote": "Cybersecurity is not just a technology issue, it's a business resilience imperative.",
+                "topic": "Strategy",
+                "sentiment": "Positive",
+                "tags": ["Security", "Leadership"],
+                "leaders": {"name": "Satya Nadella"}
+            },
+            {
+                "id": 102,
+                "url": "https://youtube.com/watch?v=abcdef",
+                "published_at": "2024-03-14T15:30:00Z",
+                "source": "youtube",
+                "full_text": "We are observing a shift in how threat actors are leveraging AI to automate attacks.",
+                "quote": "Threat actors are leveraging AI to automate attacks.",
+                "topic": "AI Security",
+                "sentiment": "Negative",
+                "tags": ["AI", "Threats"],
+                "leaders": {"name": "Nikesh Arora"}
+            }
+        ]
+
     if not supabase:
-        return []
-    # Fetch insights with nested content_items -> leaders
-    response = supabase.table("insights").select("*, content_items(leaders(name), published_at, url, source_type)").order("created_at", desc=True).limit(limit).execute()
-    
-    # Flatten structure for frontend
-    data = response.data
-    for item in data:
-        if item.get('content_items'):
-            ci = item['content_items']
-            if ci.get('leaders'):
-                item['leaders'] = ci['leaders']
-            item['url'] = ci.get('url')
-            item['published_at'] = ci.get('published_at')
-            item['source'] = ci.get('source_type')
-    
-    return data
+        return return_mock_insights()
+
+    try:
+        # Fetch insights with nested content_items -> leaders
+        response = supabase.table("insights").select("*, content_items(leaders(name), published_at, url, source_type)").order("created_at", desc=True).limit(limit).execute()
+        
+        # Flatten structure for frontend
+        data = response.data
+        for item in data:
+            if item.get('content_items'):
+                ci = item['content_items']
+                if ci.get('leaders'):
+                    item['leaders'] = ci['leaders']
+                item['url'] = ci.get('url')
+                item['published_at'] = ci.get('published_at')
+                item['source'] = ci.get('source_type')
+        
+        return data
+    except Exception as e:
+        logger.error(f"Database error in insights: {e}")
+        return return_mock_insights()
 
 @app.post("/insights")
 def create_insights(insight: InsightCreate):
